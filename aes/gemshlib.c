@@ -90,6 +90,9 @@ GLOBAL char *ad_stail;
 
 static BOOL gl_shgem;                   /* TRUE iff currently in graphics mode */
 
+#define VEC_TRAP2   (*(volatile PFVOID*)0x88) /* TRAP #2 exception vector */
+static void *saved_trap2;   /* save 0x88 value before launch tos program */ 
+
 /*
  *  Resolution settings:
  *      gl_changerez: 0=no change, 1=change ST resolution, 2=change Falcon resolution
@@ -228,7 +231,12 @@ void sh_tographic(void)
      * AES trap
      */
     disable_interrupts();
-    retake();
+    if(saved_trap2)
+    {
+    	VEC_TRAP2 = saved_trap2;  /* restore trap2 handler */
+    	saved_trap2 = NULL;
+    }
+    else retake();
     enable_interrupts();
 
     gsx_graphic(TRUE);      /* convert to graphic */
@@ -257,6 +265,8 @@ static void sh_toalpha(void)
     ratexit();              /* turn off the mouse */
     gsx_mfree();            /* return screen space */
     gsx_graphic(FALSE);     /* close workstation */
+
+    saved_trap2 = VEC_TRAP2; /* save current trap2 handler */
 }
 
 
